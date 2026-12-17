@@ -25,3 +25,12 @@ test_that("getsquares squares only non-binary columns", {
   expect_false("binary.2" %in% colnames(out))
   expect_true("ternary.2" %in% colnames(out))
 })
+
+test_that("getsquares labels each squared term with its own variable", {
+  set.seed(1)
+  m <- cbind(a = rnorm(20), bin = rep(0:1, 10), b = runif(20), c = rnorm(20, 5))
+  out <- getsquares(m)
+  expect_identical(colnames(out), c("a", "bin", "b", "c", "a.2", "b.2", "c.2"))
+  for (v in c("a", "b", "c"))
+    expect_equal(out[, paste0(v, ".2")], m[, v]^2)
+})

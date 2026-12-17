@@ -99,6 +99,7 @@ ebalance <- function(Treatment,
       donor_X         = X[Treatment == 0, , drop = FALSE],
       target_means    = colMeans(X[Treatment == 1, , drop = FALSE]),
       norm.constant   = norm.constant %||% ntreated,
+      n_target        = ntreated,
       base.weight     = base.weight   %||% rep(1, ncontrols),
       n_donor_label   = "controls",
       n_donor         = ncontrols,
@@ -111,6 +112,7 @@ ebalance <- function(Treatment,
       donor_X         = X[Treatment == 1, , drop = FALSE],
       target_means    = colMeans(X[Treatment == 0, , drop = FALSE]),
       norm.constant   = norm.constant %||% ncontrols,
+      n_target        = ncontrols,
       base.weight     = base.weight   %||% rep(1, ntreated),
       n_donor_label   = "treated",
       n_donor         = ntreated,
@@ -278,7 +280,15 @@ function(fit,
 # Internal: handle the single-solve case (ATT or ATC). Wraps the
 # solver call and validation that's shared between the two role-symmetric
 # estimands.
+#
+# constraint.tolerance is an absolute deviation in weighted totals, so its
+# meaning depends on the scale of the weights. The problem is therefore
+# always solved with weights that sum to n_target (the size of the target
+# group, which is also the default norm.constant) and rescaled afterwards.
+# Solving at the scale of norm.constant would let a small value such as 1
+# pass the convergence check before any balancing had happened.
 .eb_dispatch_one_side <- function(donor_X, target_means, norm.constant,
+                                  n_target,
                                   base.weight, n_donor_label, n_donor,
                                   coefs, method, max.iterations,
                                   constraint.tolerance, print.level) {
@@ -299,15 +309,23 @@ function(fit,
       !is.finite(norm.constant) || norm.constant <= 0) {
     stop("norm.constant must be a finite positive scalar")
   }
+  scale <- norm.constant / n_target
+  # Starting coefs are on the user's scale; the first one is the intercept.
+  if (!is.null(coefs)) coefs[1] <- coefs[1] - log(scale)
   side <- .eb_solve_side(
     donor_X = donor_X, target_means = target_means,
-    norm_constant = norm.constant, base.weight = base.weight,
+    norm_constant = n_target, base.weight = base.weight,
     coefs = coefs,
     method = method, max.iterations = max.iterations,
     constraint.tolerance = constraint.tolerance, print.level = print.level
   )
   if (side$converged && print.level > 0) {
     cat("Converged within tolerance \n")
+  }
+  if (scale != 1) {
+    side$target.margins <- side$target.margins * scale
+    side$w              <- side$w * scale
+    side$coefs[1]       <- side$coefs[1] + log(scale)
   }
   list(
     target.margins       = side$target.margins,

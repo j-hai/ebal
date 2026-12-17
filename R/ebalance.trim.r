@@ -42,9 +42,22 @@ ebalance.trim <-
     .check_increment(max.weight.increment, "max.weight.increment")
     .check_increment(min.weight.increment - 1, "min.weight.increment - 1")
 
+  # Solve on the scale where weights sum to the size of the target group, as
+  # ebalance() does, so that constraint.tolerance means the same thing for
+  # every norm.constant. The result is rescaled at the end. Objects without a
+  # Treatment field (from ebal < 0.2-0) are used as they are.
+   scale <- 1
+   if (!is.null(ebalanceobj$Treatment)) {
+     n.target <- sum(ebalanceobj$Treatment == (if (estimand == "ATC") 0 else 1))
+     scale <- (ebalanceobj$norm.constant %||% n.target) / n.target
+   }
+   target.margins <- ebalanceobj$target.margins / scale
+   w.start        <- ebalanceobj$w / scale
+
   # starting setup for trimming
    w.trimming <- 1
    coefs <- ebalanceobj$coefs
+   coefs[1] <- coefs[1] - log(scale)
 
  ### Trimming to user supplied max weight or trim once starting from max weight obtained from distribution
    eb.out <- NULL
@@ -54,10 +67,10 @@ ebalance.trim <-
       cat("Trim iteration", format(iter.trim, digits = 3), "\n")
     }
     next.eb <- tryCatch(
-      eb(tr.total = ebalanceobj$target.margins,
+      eb(tr.total = target.margins,
          co.x = ebalanceobj$co.xdata,
          coefs = coefs,
-         base.weight = ebalanceobj$w * w.trimming,
+         base.weight = w.start * w.trimming,
          max.iterations = ebalanceobj$max.iterations,
          constraint.tolerance = ebalanceobj$constraint.tolerance,
          print.level = print.level),
@@ -114,10 +127,10 @@ ebalance.trim <-
         }
         suppressWarnings(IsError <- try(
             for(iter.trim in 1:max.trim.iterations) {
-              eb.out <- eb(tr.total=ebalanceobj$target.margins,
+              eb.out <- eb(tr.total=target.margins,
                co.x=ebalanceobj$co.xdata,
                coefs=coefs,
-               base.weight=ebalanceobj$w*w.trimming,
+               base.weight=w.start*w.trimming,
                max.iterations=ebalanceobj$max.iterations,
                constraint.tolerance=ebalanceobj$constraint.tolerance,
                print.level=0
@@ -159,8 +172,8 @@ ebalance.trim <-
 z <- list(
           target.margins       = ebalanceobj$target.margins,
           co.xdata             = ebalanceobj$co.xdata,
-          w                    = eb.out$Weights.ebal,
-          coefs                = eb.out$coefs,
+          w                    = eb.out$Weights.ebal * scale,
+          coefs                = c(eb.out$coefs[1] + log(scale), eb.out$coefs[-1]),
           maxdiff              = eb.out$maxdiff,
           norm.constant        = ebalanceobj$norm.constant,
           constraint.tolerance = ebalanceobj$constraint.tolerance,

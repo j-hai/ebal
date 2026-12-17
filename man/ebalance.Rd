@@ -64,7 +64,8 @@ weight per control unit). Default: uniform base weights.
 }
   \item{norm.constant}{
 An optional normalizing constant. By default the weights are normalized such
-that their sum equals the number of treated observations.
+that their sum equals the number of treated observations. This only rescales
+the weights; it does not affect how closely the covariates are balanced.
 }
   \item{coefs}{
 An optional vector of starting coefficients.
@@ -74,7 +75,10 @@ Maximum number of iterations.
 }
   \item{constraint.tolerance}{
 Tolerance for declaring the moments in the reweighted data equal to the
-target moments.
+target moments. It is the largest allowed deviation in weighted totals, with
+weights scaled to sum to the size of the target group (the number of treated
+for \code{"ATT"}), whatever the value of \code{norm.constant}. Dividing it by
+that number gives the largest allowed deviation in means.
 }
   \item{print.level}{
 Controls the level of printing: 0 (silent, the default), 1 (normal printing),
@@ -120,7 +124,7 @@ A list of class \code{ebalance} with the following elements:
   \item{co.xdata}{Covariate data for the side that is being reweighted (with leading intercept column). Controls for \code{"ATT"} (and the control-side solve under \code{"ATE"}); treated for \code{"ATC"}.}
   \item{w}{Estimated weights on the reweighted side. Length = number of controls for \code{"ATT"} and \code{"ATE"}; length = number of treated for \code{"ATC"}. To get a length-n vector aligned to \code{Treatment}, use \code{\link[=weights.ebalance]{weights(fit)}} (this routes correctly for every estimand and is the recommended access pattern).}
   \item{coefs}{Coefficients from the reweighting algorithm for the side carried in \code{$w}. \code{base.weight * exp(co.xdata \%*\% coefs)} reproduces \code{$w}.}
-  \item{maxdiff}{Maximum deviation between reweighted moments and targets. For \code{"ATE"}, the worse of the two side-solves.}
+  \item{maxdiff}{Maximum deviation between reweighted moments and targets, on the scale described under \code{constraint.tolerance}. For \code{"ATE"}, the worse of the two side-solves.}
   \item{norm.constant}{Normalizing constant used. For \code{"ATT"} defaults to the number of treated, for \code{"ATC"} to the number of controls. For \code{"ATE"} this is a list \code{list(control = ncontrols, treated = ntreated)} (the argument is not user-settable for ATE).}
   \item{constraint.tolerance}{Tolerance level used for the balance constraints.}
   \item{max.iterations}{Maximum number of iterations used.}

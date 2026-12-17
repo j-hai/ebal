@@ -5,7 +5,7 @@ function(mat) {
   for (i in seq_len(ncol(mat))) {
     if (length(unique(mat[, i])) > 2) {
       mat.add <- cbind(mat.add, mat[, i]^2)
-      mat.add.names <- c(paste(colnames(mat)[i], ".2", sep = ""), mat.add.names)
+      mat.add.names <- c(mat.add.names, paste(colnames(mat)[i], ".2", sep = ""))
     }
   }
   colnames(mat.add) <- mat.add.names

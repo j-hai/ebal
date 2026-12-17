@@ -1,3 +1,24 @@
+# ebal 0.3-1
+
+## Bug fixes
+
+* `ebalance()` now balances the covariates equally well for every
+  `norm.constant`. `constraint.tolerance` is a deviation in weighted
+  totals, and it was applied to weights that summed to `norm.constant`.
+  With a small value such as `norm.constant = 1` and the default
+  tolerance of 1, the first iteration could pass the check, so the
+  function reported convergence and returned the unadjusted base weights.
+  **Results obtained with a `norm.constant` below the number of treated
+  units should be re-run.** The problem is now always solved with weights
+  that sum to the size of the target group, and the weights are rescaled
+  to `norm.constant` afterwards. Results with the default `norm.constant`
+  are unchanged. `ebalance.trim()` had the same problem.
+
+* `getsquares()` now labels the squared terms correctly. With two or more
+  non-binary covariates the new column names were in reverse order, so for
+  example `x1.2` held the square of `x2`. The values, and weights computed
+  from the matrix, were correct.
+
 # ebal 0.3-0
 
 ## New: `diagnostics()`
